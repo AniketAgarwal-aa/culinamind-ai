@@ -1,0 +1,36 @@
+{
+  "dataset_recipes": 28,
+  "recommender": {
+    "test_personas": 10,
+    "precision_at_5": 0.95,
+    "recall_at_5": 0.95,
+    "ndcg_at_5": 0.961,
+    "mrr": 1.0
+  },
+  "search_comparison": {
+    "scenarios_tested": 5,
+    "astar": {
+      "total_steps": 151,
+      "total_nodes_expanded": 299,
+      "optimality_rate": 1.0
+    },
+    "bfs": {
+      "total_steps": 151,
+      "total_nodes_expanded": 720,
+      "optimality_rate": 1.0
+    },
+    "greedy_best_first": {
+      "total_steps": 151,
+      "total_nodes_expanded": 176,
+      "optimality_rate": 1.0
+    },
+    "astar_vs_bfs_node_reduction_pct": 58.5
+  },
+  "csp_planner": {
+    "profiles_evaluated": 5,
+    "avg_calorie_rmse_kcal": 64.4,
+    "avg_solve_time_ms": 1.97,
+    "avg_unique_recipes_per_week": 11.0,
+    "hard_constraint_satisfaction_rate": 1.0
+  }
+}
