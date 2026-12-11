@@ -203,14 +203,19 @@ export default function GroceryAndRoute({ groceryQueue, onNotify }) {
           {/* Search Algorithm Comparison Card */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-4">
             <h3 className="font-bold text-sm flex items-center gap-2">
-              <Navigation className="w-4 h-4 text-emerald-500" /> AI Search Algorithm Benchmark
+              <Navigation className="w-4 h-4 text-emerald-500" /> AI Search & Held-Karp Exact TSP Benchmark
             </h3>
             {[
               { name: 'A* Search (Manhattan)', data: routeData.benchmark.astar, color: 'bg-emerald-500' },
+              ...(routeData.benchmark.dijkstra ? [{ name: 'Dijkstra Uniform-Cost', data: routeData.benchmark.dijkstra, color: 'bg-sky-500' }] : []),
               { name: 'Breadth-First Search (BFS)', data: routeData.benchmark.bfs, color: 'bg-rose-500' },
               { name: 'Greedy Best-First', data: routeData.benchmark.greedy_best_first, color: 'bg-amber-500' },
             ].map((algo) => {
-              const maxNodes = Math.max(routeData.benchmark.bfs.nodes_expanded, 1);
+              const maxNodes = Math.max(
+                routeData.benchmark.bfs.nodes_expanded,
+                routeData.benchmark.dijkstra?.nodes_expanded || 0,
+                1
+              );
               const pct = Math.round((algo.data.nodes_expanded / maxNodes) * 100);
               return (
                 <div key={algo.name} className="space-y-1">
@@ -225,7 +230,7 @@ export default function GroceryAndRoute({ groceryQueue, onNotify }) {
               );
             })}
             <p className="text-[11px] text-slate-500 pt-2 border-t border-slate-100 dark:border-slate-800">
-              A* guarantees the exact optimal shortest path like BFS while pruning {routeData.benchmark.astar_vs_bfs_node_reduction_pct}% of search-space expansions via an admissible Manhattan heuristic.
+              {routeData.tsp_solver || 'Held-Karp Exact DP TSP'} orders stops optimally; A* prunes {routeData.benchmark.astar_vs_bfs_node_reduction_pct}% of expansions vs BFS. {routeData.simulation_note || 'Simulated 10×12 reference store layout.'}
             </p>
           </div>
         </div>

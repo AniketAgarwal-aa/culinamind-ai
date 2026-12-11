@@ -1,121 +1,90 @@
 # CulinaMind AI — Intelligent Culinary & Recipe Engineering Platform
 
-**CulinaMind AI** is a full-stack Artificial Intelligence platform that unifies **Information Retrieval (TF-IDF + Cosine Similarity)**, **Online Preference Learning (Rocchio Algorithm)**, **Knowledge-Graph Substitution Reasoning**, **Constraint Satisfaction Planning (CSP)**, **Classical Heuristic Search (A\* vs. BFS vs. Greedy Best-First)**, and **Computer Vision Freshness Analysis (HSV Color-Space Segmentation)** into a cohesive, zero-key-required culinary copilot.
+**Repository Slug**: `culinamind-ai` | **Version**: `3.0.0`  
+**Stack**: FastAPI • React + Vite + Tailwind CSS • SQLite • Scikit-Learn • Classical AI (CSP, Held-Karp TSP, A\*, RCPSP) • Multi-View HSV Vision
 
-Built with **FastAPI**, **React + Vite + Tailwind CSS**, **SQLite**, and optional **Gemini 2.0 Flash** multimodal/LLM upgrades—designed to run **100% offline/locally with zero paid API keys** and deploy cleanly to **Vercel**, **Docker**, or **Hugging Face Spaces**.
+CulinaMind AI is a full-stack, research-oriented culinary intelligence platform that connects the complete kitchen lifecycle—from pantry inventory and multilingual/Hinglish recipe discovery to deterministic recipe compilation, non-linear scaling, parallel multi-dish burner scheduling, household meal planning, optimal grocery routing, and idempotent post-cooking pantry reconciliation.
 
----
-
-## Core AI & Engineering Highlights
-
-| AI Domain | Algorithm / Technique | Real-World Capability |
-|---|---|---|
-| **Hybrid Recommender & XAI** | TF-IDF + Cosine Similarity + Substitution Graph + Online Rocchio Taste Vector | Pantry-first recipe matching with explainable score attribution, automatic ingredient swap rescue, and live preference learning from 1–5★ ratings |
-| **Constraint Satisfaction (CSP)** | Backtracking + Forward Checking + Multi-Objective Heuristic | Generates 7-day Breakfast/Lunch/Dinner plans respecting Veg, Vegan, **Jain (no onion/garlic/root)**, **Ayurvedic (Vata/Pitta/Kapha)**, Keto, Diabetic, Allergen, Calorie, and Budget constraints |
-| **Classical Graph Search** | **A\* Search (Manhattan Heuristic)** vs. BFS vs. Greedy Best-First + Nearest-Neighbor TSP | Plans optimal in-store grocery pickup routes across a 10×12 supermarket grid and benchmarks node-expansion savings live |
-| **Computer Vision** | Pillow HSV Color-Space Segmentation + Oxidation/Mold Heuristics (+ optional Gemini Vision) | Scores food/fridge photo freshness (0–100), flags spoilage risk, infers visible ingredients, and suggests zero-waste rescue recipes |
-| **Culinary Expert System** | Rule-Based + Food-Science Knowledge Graph (+ optional Gemini 2.0 Flash) | Real-time cooking mistake recovery (*too salty, burnt bottom, curdled gravy, rubbery paneer*), Jain/Ayurvedic adaptation, and utensil-aware guidance |
-| **Accessibility & Hands-Free UX** | Web Speech API Voice Commands, Text-to-Speech (TTS), Visual Flash Alerts, Web Audio Rhythm | Full hands-free cooking mode for busy, visually impaired, and hearing-impaired cooks, plus Kitchen Safety & Emergency panel |
-| **Smart Commerce & Anti-Waste** | OpenFoodFacts Live Barcode Nutri-Score (A–E), 10-Min Quick-Commerce Deep Links, Haversine NGO Finder | Instant Blinkit / Zepto / Swiggy Instamart search links, live barcode health grading, pantry expiry alerts, and excess food donation NGO ranking |
+> **Strict Separation from PiattoAI**: CulinaMind AI operates 100% independently with zero dependency on PiattoAI. An optional versioned interoperability contract (`piattoai.v1` at `POST /api/integrations/piattoai/ingest`) is provided to consume structured PiattoAI payloads when available.
 
 ---
 
-## Verified AI Benchmarks (`ml/evaluate_ai.py`)
+## Key Capabilities (v3.0)
 
-Reproducible metrics generated directly from `python3 ml/evaluate_ai.py`:
-
-| Module | Metric | Result |
-|---|---|---|
-| **Hybrid Recommender (10 Personas)** | Precision@5 / Recall@5 | **95.0% / 95.0%** |
-| **Hybrid Recommender** | NDCG@5 / MRR | **0.961 / 1.000** |
-| **A\* vs. BFS Store Search (5 Routes)** | Total Path Length (Optimality) | **151 steps (100% Optimal)** |
-| **A\* vs. BFS Store Search** | Nodes Expanded (A\* vs. BFS) | **299 vs. 720 (58.5% Reduction)** |
-| **CSP 7-Day Meal Planner (5 Profiles)** | Hard Constraint Satisfaction | **100%** |
-| **CSP 7-Day Meal Planner** | Avg Calorie Target RMSE / Solve Time | **±64.4 kcal / 1.97 ms** |
+- **Multilingual & Regional Hybrid Recommender**: 40 curated regional Indian & global recipes (`backend/data/corpus.py`) + 70+ Hindi/Hinglish/Marathi/South Indian ingredient aliases (`pyaaz`, `kanda`, `batata`, `palak`, `dahi`, `haldi`, `lehsun`) with TF-IDF cosine similarity, Knowledge-Graph substitution rescue, online Rocchio taste learning, and Explainable AI (XAI) breakdowns.
+- **Culinary IR Compiler, Deterministic Validator & Non-Linear Scaler (`backend/ai/recipe_compiler.py`)**:
+  - Compiles recipes into a typed `culinamind.ir.v1` DAG separating active-hand vs. passive-heat operations.
+  - Deterministically catches Jain, vegan, allergen, and equipment violations.
+  - Scales bulk ingredients linearly, spices/acids sub-linearly ($\text{factor}^{0.75}$), and supports user-locked ingredients.
+- **Parallel Multi-Recipe Cooking Scheduler (`backend/ai/parallel_scheduler.py`)**: Critical-Path RCPSP list scheduler coordinating simultaneous dishes across burners and hands with dynamic delay rescheduling.
+- **Household Multi-Diet CSP Meal Planner (`backend/ai/meal_planner_csp.py`)**: Backtracking + forward checking across 1–14 days with strict hard/soft constraint separation and explicit infeasibility explanations (zero silent hard-constraint violations).
+- **Exact Held-Karp DP TSP + A\* / Dijkstra / BFS / Greedy Store Router (`backend/ai/astar_router.py`)**: Optimal aisle sequencing and pathfinding benchmarked on a simulated 10×12 supermarket layout.
+- **Project-Owned Trained ML Models (`ml/train_models.py`, `ml/artifacts/*.joblib`)**:
+  - `mistake_classifier.joblib`: Dual Word+Char TF-IDF + Calibrated LinearSVC classifying English/Hinglish cooking mishaps.
+  - `function_classifier.joblib`: Char-WB TF-IDF + Calibrated LinearSVC predicting culinary ingredient roles.
+  - `duration_regressor.joblib`: Ridge Regression predicting realistic total cooking duration.
+- **Deterministic IFCT-2017 / USDA-FDC Nutrition Engine (`backend/ai/nutrition_engine.py`)**: Per-serving macros and sodium with explicit provenance and propagated uncertainty bounds ($\pm\%$).
+- **Multi-View Visible-Quality Vision & Complex-Gravy QA (`backend/ai/vision_analyzer.py`)**: Multi-angle HSV fusion, exposure/blur quality gate, interactive clarifying questions (`texture`, `is_dairy`), and explicit scientific limitations (never claims microbiological safety or allergen absence from a photo).
+- **Security, Privacy & Kitchen Lifecycle (`backend/database.py`)**: PBKDF2-HMAC-SHA256 user auth, household isolation, multi-location pantry (`Fridge`, `Freezer`, `Pantry`, `Spice Cabinet`, `Counter`), idempotent cooked-recipe reconciliation + leftover logging, recipe version history, culinary science experiment log, and GDPR-style JSON export/deletion.
+- **Editorial Culinary Studio UI (`frontend/src/`)**: Light / Dark / High-Contrast accessibility themes, font scaling, visual flash alerts, Web Speech hands-free voice/TTS copilot, 2D SVG Culinary Knowledge Graph, and live AI Research Lab.
 
 ---
 
-## System Architecture
+## Verified Benchmark Results (`ml/benchmark_results.json`)
 
-```mermaid
-flowchart LR
-    UI["React + Vite + Tailwind SPA\n(Voice, TTS, Flash Alerts, A* Grid)"] --> API["FastAPI REST Layer\n(/api/* + Vercel Serverless)"]
-    API --> REC["Hybrid Recommender\n(TF-IDF + Rocchio + Sub Graph)"]
-    API --> CSP["7-Day Meal Planner\n(CSP Forward Checking)"]
-    API --> ASTAR["Store Route Engine\n(A* vs BFS vs Greedy)"]
-    API --> CV["Vision Analyzer\n(HSV Freshness + Gemini Opt.)"]
-    API --> EXP["Culinary Expert System\n(Mistake Fixer + LLM Bridge)"]
-    API --> DB[("SQLite Persistence\n(Pantry, Community, Feedback)")]
-    API --> EXT["External APIs\n(OpenFoodFacts, Blinkit/Zepto/Instamart)"]
-```
+| Subsystem | Metric | Executed Result | Baseline Comparison |
+| :--- | :--- | :--- | :--- |
+| **Hybrid Recommender** (15 personas incl. Hinglish) | Precision@5 / NDCG@5 / MRR | `0.967` / `0.952` / `1.000` | Median latency `0.45 ms` |
+| **Mistake Classifier** (`mistake_classifier.joblib`) | Test Accuracy / Macro-F1 | `0.833` / `0.823` | Keyword baseline `0.533` / `0.517` (**`+0.306` F1**) |
+| **Function Classifier** (`function_classifier.joblib`) | 4-Fold CV Macro-F1 | `0.747 ± 0.074` | 6 culinary roles |
+| **Duration Regressor** (`duration_regressor.joblib`) | Test MAE / RMSE | `6.74` / `7.75 min` | Mean baseline `7.98` / `9.32 min` (**`-15.5%` MAE**) |
+| **Held-Karp Exact TSP + A\*** (4 scenarios) | Optimal Steps / Nodes | `122` steps / `228` nodes | BFS `577` nodes (**`60.5%` node reduction**) |
+| **Parallel RCPSP Scheduler** (3 dishes, 2 burners) | Parallel Makespan | `27.0 min` (`0` conflicts) | Sequential `54.5 min` (**`50.5%` time saved**) |
+| **Household CSP Meal Planner** | Solve Time / Hard Violations | `5.63 ms` / `0` violations | `343` backtracks pruned |
+| **Automated Test Suite** (`pytest -v`) | Unit + ML + API + Security | **17 / 17 passed** (`2.25s`) | 100% pass rate |
 
 ---
 
 ## Quick Start (Local Development)
 
+### 1. Backend & ML Pipeline
 ```bash
-# 1. Clone repository
-git clone https://github.com/<your-username>/culinamind-ai.git
-cd culinamind-ai
-
-# 2. Backend setup
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# 3. Run AI benchmarks & tests
-python3 ml/evaluate_ai.py
-pytest -v backend/tests/
+# Train ML checkpoints & run reproducible benchmarks
+python ml/evaluate_ai.py
+python ml/train_models.py
 
-# 4. Build frontend & launch full-stack server
-cd frontend && npm install && npm run build && cd ..
+# Run all 17 automated tests
+pytest -v
+
+# Start FastAPI server (serves API + built React SPA at http://localhost:8000)
 uvicorn backend.main:app --reload --port 8000
 ```
 
-Open **http://localhost:8000** in your browser.
-
----
-
-## Deployment Options
-
-1. **Vercel (Full-Stack React + Python Serverless)**:
-   - Pre-configured via `vercel.json` and `api/index.py`. Run `vercel --prod` or connect the GitHub repo directly in Vercel.
-2. **Docker / Hugging Face Spaces (Docker Space)**:
-   - Multi-stage `Dockerfile` builds the React frontend and serves everything via Uvicorn on port `7860`.
-   - `docker build -t culinamind-ai . && docker run -p 7860:7860 culinamind-ai`
-3. **Kaggle / Google Colab**:
-   - Upload `data/recipes_dataset.csv` and `notebooks/culinamind_ai_experiments.ipynb` to run all IR, CSP, and A\* search experiments interactively.
-
----
-
-## Project Structure
-
-```text
-culinamind-ai/
-├── api/index.py                     # Vercel Python Serverless entry point
-├── backend/
-│   ├── main.py                      # FastAPI app + SPA static serving
-│   ├── database.py                  # SQLite persistence (Pantry, Community, Feedback)
-│   ├── ai/
-│   │   ├── recommender.py           # TF-IDF + Substitution Graph + Rocchio Learning
-│   │   ├── meal_planner_csp.py      # CSP 7-Day Meal Planner with Forward Checking
-│   │   ├── astar_router.py          # A* vs BFS vs Greedy Best-First Store Router
-│   │   ├── vision_analyzer.py       # HSV Computer Vision Freshness Analyzer
-│   │   ├── cooking_assistant.py     # Mistake-Fixer Expert System + Optional Gemini
-│   │   └── grocery_engine.py        # Cost Optimizer, OpenFoodFacts & NGO Finder
-│   ├── data/
-│   │   ├── recipes_seed.py          # 28 curated multi-cuisine/Jain/Ayurvedic recipes
-│   │   └── culinary_knowledge.py    # 50+ ingredient ontology, 10x12 store grid, fixes
-│   └── tests/test_ai_and_api.py     # Automated pytest suite
-├── frontend/                        # React 18 + Vite + Tailwind CSS SPA
-├── ml/
-│   ├── evaluate_ai.py               # Reproducible AI benchmark & CSV exporter
-│   └── benchmark_results.json       # Verified evaluation metrics
-├── data/recipes_dataset.csv         # Kaggle-ready structured dataset
-├── notebooks/culinamind_ai_experiments.ipynb
-├── docs/
-│   ├── ARCHITECTURE.md              # Mathematical & AI design documentation
-│   └── PRESENTATION_OUTLINE.md      # 12-slide course presentation outline
-├── Dockerfile
-└── vercel.json
+### 2. Frontend (React + Vite + Tailwind)
+```bash
+cd frontend
+npm install
+npm run build   # Builds production bundle into frontend/dist
+npm run dev     # Optional Vite dev server on http://localhost:5173
 ```
+
+### 3. Docker Deployment
+```bash
+docker build -t culinamind-ai .
+docker run -p 8000:8000 culinamind-ai
+```
+
+---
+
+## Documentation Index
+- [`docs/ACADEMIC_REPORT.md`](docs/ACADEMIC_REPORT.md) — Formal technical & academic research report
+- [`docs/REQUIREMENTS_TRACEABILITY.md`](docs/REQUIREMENTS_TRACEABILITY.md) — End-to-end requirements-to-code traceability matrix
+- [`docs/MODEL_CARDS.md`](docs/MODEL_CARDS.md) — Model cards, baselines, calibration & limitations
+- [`docs/DATASET_CARDS.md`](docs/DATASET_CARDS.md) — Dataset provenance, lexicon & food composition tables
+- [`docs/SECURITY_AND_PRIVACY.md`](docs/SECURITY_AND_PRIVACY.md) — Auth, isolation, idempotency, privacy & PiattoAI decoupling
+- [`ai_studio/prompts_and_schemas.json`](ai_studio/prompts_and_schemas.json) — Reproducible Google AI Studio prompt & schema fixtures
+- [`CHANGELOG.md`](CHANGELOG.md) — Version history

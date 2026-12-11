@@ -1,18 +1,40 @@
 import React, { useState, useEffect } from 'react';
-import { Package, Camera, Trash2, Plus, HeartHandshake, AlertTriangle, ExternalLink } from 'lucide-react';
+import { Package, Camera, Trash2, Plus, HeartHandshake, AlertTriangle, ExternalLink, Plug } from 'lucide-react';
 import { api } from '../api';
+
+const SAMPLE_PIATTO_PAYLOAD = JSON.stringify({
+  schema_version: 'piattoai.v1',
+  source_app: 'PiattoAI',
+  dish_candidates: [{ dish_name: 'Palak Paneer', cuisine: 'Indian', confidence: 0.89 }],
+  recognized_ingredients: [
+    { name: 'palak', estimated_grams_min: 180, estimated_grams_max: 220, confidence: 0.92, evidence_type: 'visual_hypothesis' },
+    { name: 'paneer', estimated_grams_min: 160, estimated_grams_max: 200, confidence: 0.88, evidence_type: 'visual_hypothesis' },
+  ],
+  declared_allergens: ['dairy'],
+  nutrition_estimate: { calories: 340, protein_g: 18, carbs_g: 12, fat_g: 24 },
+  provenance_notes: 'Sample piattoai.v1 contract test payload',
+}, null, 2);
 
 export default function PantryAndVision({ pantryList, onRefreshPantry, onNotify }) {
   const [name, setName] = useState('');
   const [qty, setQty] = useState('250 g');
-  const [cat, setCat] = useState('Produce');
+  const [location, setLocation] = useState('Fridge');
   const [expiry, setExpiry] = useState(() => {
     const d = new Date(Date.now() + 4 * 86400000);
     return d.toISOString().slice(0, 10);
   });
 
+  // Multi-view Vision + Clarifying QA
+  const [visionFiles, setVisionFiles] = useState([]);
+  const [textureHint, setTextureHint] = useState('');
+  const [dairyHint, setDairyHint] = useState('');
   const [visionResult, setVisionResult] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
+
+  // Optional PiattoAI Interop Contract
+  const [piattoJson, setPiattoJson] = useState(SAMPLE_PIATTO_PAYLOAD);
+  const [piattoRes, setPiattoRes] = useState(null);
+
   const [ngos, setNgos] = useState([]);
   const [servings, setServings] = useState(12);
 
@@ -23,10 +45,10 @@ export default function PantryAndVision({ pantryList, onRefreshPantry, onNotify 
   const handleAddPantry = async (e) => {
     e.preventDefault();
     if (!name.trim()) return;
-    await api.addPantry({ name, quantity: qty, category: cat, expiry_date: expiry });
+    await api.addPantry({ name, quantity: qty, category: 'Produce', location, expiry_date: expiry });
     setName('');
     onRefreshPantry();
-    onNotify(`Added "${name}" to Pantry Inventory!`);
+    onNotify(`Added "${name}" to ${location}!`);
   };
 
   const handleDelete = async (id) => {
@@ -34,18 +56,38 @@ export default function PantryAndVision({ pantryList, onRefreshPantry, onNotify 
     onRefreshPantry();
   };
 
-  const handleImageUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const runVision = async (filesOverride, tex = textureHint, dairy = dairyHint) => {
+    const files = filesOverride || visionFiles;
+    if (!files.length) return;
     setAnalyzing(true);
     try {
-      const res = await api.analyzeImage(file);
+      const res = files.length > 1 || tex || dairy
+        ? await api.analyzeMultiview(files, tex, dairy)
+        : await api.analyzeImage(files[0]);
       setVisionResult(res);
-      onNotify(`Vision scan complete: Freshness ${res.freshness_score}/100`);
+      onNotify(`Vision scan complete (${files.length} view${files.length > 1 ? 's' : ''}): Visible freshness ${res.freshness_score}/100`);
     } catch (err) {
       onNotify(`Vision error: ${err.message}`, 'error');
     } finally {
       setAnalyzing(false);
+    }
+  };
+
+  const handleImageUpload = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    setVisionFiles(files);
+    runVision(files, '', '');
+  };
+
+  const handleIngestPiatto = async () => {
+    try {
+      const parsed = JSON.parse(piattoJson);
+      const res = await api.ingestPiattoAI(parsed);
+      setPiattoRes(res);
+      onNotify('Ingested optional PiattoAI v1 contract payload into CulinaMind workflow!');
+    } catch (err) {
+      onNotify(`PiattoAI contract error: ${err.message}`, 'error');
     }
   };
 
@@ -59,17 +101,24 @@ export default function PantryAndVision({ pantryList, onRefreshPantry, onNotify 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Pantry Inventory & Expiry Alerts */}
+        {/* Multi-Location Pantry Inventory & Expiry Alerts */}
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-4">
-          <h2 className="text-lg font-bold flex items-center gap-2">
-            <Package className="w-5 h-5 text-emerald-500" /> Smart Pantry & Spoilage Expiry Tracker
+          <h2 className="text-lg font-bold font-editorial flex items-center gap-2">
+            <Package className="w-5 h-5 text-emerald-500" /> Multi-Location Pantry & Expiry Tracker
           </h2>
 
-          <form onSubmit={handleAddPantry} className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Item (e.g. tofu)" className="px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
+          <form onSubmit={handleAddPantry} className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Item (e.g. palak, tofu)" className="px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
             <input value={qty} onChange={(e) => setQty(e.target.value)} placeholder="Qty" className="px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-            <input type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} className="px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-            <button type="submit" className="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1">
+            <select value={location} onChange={(e) => setLocation(e.target.value)} className="px-2 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
+              <option>Fridge</option>
+              <option>Freezer</option>
+              <option>Pantry</option>
+              <option>Spice Cabinet</option>
+              <option>Counter</option>
+            </select>
+            <input type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} className="px-2 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
+            <button type="submit" className="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1">
               <Plus className="w-3.5 h-3.5" /> Add
             </button>
           </form>
@@ -79,6 +128,7 @@ export default function PantryAndVision({ pantryList, onRefreshPantry, onNotify 
               <div key={item.id} className={`p-2.5 rounded-xl border flex items-center justify-between text-xs ${urgencyStyles[item.urgency] || urgencyStyles.fresh}`}>
                 <div>
                   <span className="font-bold capitalize">{item.name}</span> ({item.quantity})
+                  <span className="ml-2 px-1.5 py-0.5 rounded bg-black/10 text-[10px] font-semibold">{item.location || 'Pantry'}</span>
                   <div className="text-[11px] opacity-80">
                     Expires: {item.expiry_date} • {item.days_left < 0 ? 'EXPIRED' : `${item.days_left} days left`}
                   </div>
@@ -91,24 +141,42 @@ export default function PantryAndVision({ pantryList, onRefreshPantry, onNotify 
           </div>
         </div>
 
-        {/* Computer Vision Fridge & Freshness Scanner */}
+        {/* Multi-View Computer Vision & Complex Gravy Clarifying QA */}
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-4">
           <div>
-            <h2 className="text-lg font-bold flex items-center gap-2">
-              <Camera className="w-5 h-5 text-indigo-500" /> AI Vision Fridge & Freshness Analyzer
+            <h2 className="text-lg font-bold font-editorial flex items-center gap-2">
+              <Camera className="w-5 h-5 text-indigo-500" /> Multi-View Visible-Quality & Dish Vision
             </h2>
-            <p className="text-xs text-slate-500">Upload any produce or fridge photo for HSV color-space freshness scoring, spoilage/browning detection & recipe rescue</p>
+            <p className="text-xs text-slate-500">Upload 1–4 photos for HSV multi-view fusion, image-quality gate, complex curry/gravy disambiguation & recipe rescue</p>
           </div>
 
-          <label className="block border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-6 text-center cursor-pointer hover:border-indigo-500 transition">
-            <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
-            <Camera className="w-8 h-8 text-indigo-500 mx-auto mb-2" />
-            <div className="text-sm font-bold">{analyzing ? 'Running HSV Vision Analysis...' : 'Click to Upload Fridge / Produce Photo'}</div>
-            <div className="text-xs text-slate-400">JPG, PNG, WEBP — analyzed locally with zero API quota limits</div>
+          <label className="block border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-5 text-center cursor-pointer hover:border-indigo-500 transition">
+            <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" />
+            <Camera className="w-7 h-7 text-indigo-500 mx-auto mb-1.5" />
+            <div className="text-sm font-bold">{analyzing ? 'Running Multi-View HSV Vision Fusion...' : 'Upload 1–4 Produce / Dish Photos'}</div>
+            <div className="text-xs text-slate-400">JPG, PNG, WEBP — local baseline vision with zero API quota limits</div>
           </label>
 
+          {/* Interactive Clarifying QA for Complex Curries / Gravies */}
+          {visionFiles.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 text-xs bg-indigo-50/60 dark:bg-indigo-950/30 p-2.5 rounded-xl">
+              <span className="font-semibold">Refine Complex Gravy:</span>
+              <select value={textureHint} onChange={(e) => { setTextureHint(e.target.value); runVision(visionFiles, e.target.value, dairyHint); }} className="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="">Texture: Auto</option>
+                <option value="smooth_creamy">Smooth / Creamy</option>
+                <option value="chunky_masala">Chunky / Dry Masala</option>
+                <option value="brothy_dal">Brothy / Dal</option>
+              </select>
+              <select value={dairyHint} onChange={(e) => { setDairyHint(e.target.value); runVision(visionFiles, textureHint, e.target.value); }} className="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="">Dairy: Unknown</option>
+                <option value="yes">Contains Dairy/Paneer</option>
+                <option value="no">Dairy-Free / Vegan</option>
+              </select>
+            </div>
+          )}
+
           {visionResult && (
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2.5 text-xs">
               <div className="flex items-center justify-between">
                 <div>
                   <div className="font-bold text-sm">{visionResult.freshness_status}</div>
@@ -116,30 +184,62 @@ export default function PantryAndVision({ pantryList, onRefreshPantry, onNotify 
                 </div>
                 <div className="text-2xl font-black text-emerald-600">{visionResult.freshness_score}/100</div>
               </div>
-              <p>{visionResult.storage_and_usage_advice}</p>
+              {visionResult.dish_hypotheses?.candidates?.length > 0 && (
+                <div>
+                  <span className="font-bold">Top Dish Candidates: </span>
+                  {visionResult.dish_hypotheses.candidates.map((c) => `${c.dish} (${Math.round(c.confidence * 100)}%)`).join(' • ')}
+                </div>
+              )}
               <div className="flex flex-wrap gap-1.5">
-                {visionResult.detected_ingredients.map((ing) => (
+                {(visionResult.detected_ingredients || []).map((ing) => (
                   <span key={ing} className="px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-semibold capitalize">
                     {ing}
                   </span>
                 ))}
               </div>
-              {visionResult.suggested_recipes?.length > 0 && (
-                <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
-                  <div className="font-bold mb-1">Rescue Recipes for Detected Ingredients:</div>
-                  {visionResult.suggested_recipes.map((r) => (
-                    <div key={r.id} className="flex justify-between py-0.5">
-                      <span>{r.name} ({r.cuisine})</span>
-                      <span className="font-bold text-emerald-600">{r.ai_score}% AI</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <div className="text-[10px] text-slate-400 flex items-center gap-1">
-                <AlertTriangle className="w-3 h-3" /> {visionResult.disclaimer}
+              <div className="text-[10px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 p-2 rounded-lg flex items-start gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                <span>{visionResult.scientific_limitation || visionResult.disclaimer}</span>
               </div>
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Optional PiattoAI Interoperability Contract (piattoai.v1) */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-bold text-sm flex items-center gap-2">
+              <Plug className="w-4 h-4 text-teal-500" /> Optional PiattoAI Interoperability Adapter (<code>piattoai.v1</code>)
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              CulinaMind AI operates 100% independently. When structured PiattoAI analysis JSON is available, ingest it here to normalize ingredients and unlock culinary adaptations.
+            </p>
+          </div>
+          <button onClick={handleIngestPiatto} className="px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold">
+            Test Contract Ingestion
+          </button>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <textarea
+            rows={6}
+            value={piattoJson}
+            onChange={(e) => setPiattoJson(e.target.value)}
+            className="w-full p-2.5 rounded-xl font-mono text-[11px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+          />
+          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5">
+            {piattoRes ? (
+              <>
+                <div className="font-bold text-emerald-600">Contract Status: {piattoRes.integration_status} ({piattoRes.adapter_version})</div>
+                <div>Canonical Ingredients: <strong>{piattoRes.normalized_ingredients?.map((i) => i.canonical_id).join(', ')}</strong></div>
+                <div>Matched CulinaMind Recipes: <strong>{piattoRes.executable_recipe_matches?.map((r) => r.name).join(', ') || 'None'}</strong></div>
+                <div className="text-[10px] text-slate-400">{piattoRes.safety_note}</div>
+              </>
+            ) : (
+              <div className="text-slate-400">Click "Test Contract Ingestion" to validate a sample <code>piattoai.v1</code> payload without any live dependency on PiattoAI.</div>
+            )}
+          </div>
         </div>
       </div>
 

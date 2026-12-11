@@ -1,14 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { CalendarDays, Cpu, ShoppingCart, Sparkles, CheckCircle2 } from 'lucide-react';
+import { CalendarDays, Cpu, ShoppingCart, Sparkles, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { api } from '../api';
 
 export default function MealPlanner({ pantryList, onExportGrocery, onNotify }) {
-  const [calories, setCalories] = useState(1150);
-  const [budget, setBudget] = useState(550);
+  const [calories, setCalories] = useState(1600);
+  const [budget, setBudget] = useState(650);
+  const [days, setDays] = useState(7);
   const [diet, setDiet] = useState('veg');
+  const [householdDiets, setHouseholdDiets] = useState([]);
   const [dosha, setDosha] = useState('all');
   const [plan, setPlan] = useState(null);
   const [loading, setLoading] = useState(false);
+
+  const toggleHouseholdDiet = (d) => {
+    setHouseholdDiets((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]));
+  };
 
   const solvePlan = async () => {
     setLoading(true);
@@ -16,7 +22,9 @@ export default function MealPlanner({ pantryList, onExportGrocery, onNotify }) {
       const res = await api.generateMealPlan({
         daily_calorie_target: Number(calories),
         daily_budget_inr: Number(budget),
+        num_days: Number(days),
         diet_filter: diet,
+        household_diets: householdDiets,
         ayurvedic_dosha: dosha,
         pantry_ingredients: pantryList.map((p) => p.name),
       });
@@ -34,28 +42,27 @@ export default function MealPlanner({ pantryList, onExportGrocery, onNotify }) {
 
   return (
     <div className="space-y-6">
-      {/* CSP Controls */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-bold flex items-center gap-2">
+            <h2 className="text-lg font-bold font-editorial flex items-center gap-2">
               <CalendarDays className="w-5 h-5 text-emerald-500" />
-              7-Day CSP Meal Planner & Zero-Waste Optimizer
+              Household CSP Meal Planner & Zero-Waste Optimizer
             </h2>
             <p className="text-xs text-slate-500">
-              Constraint Satisfaction Problem (Backtracking + Forward Checking) balancing calories, budget, diet & pantry overlap
+              Strict hard/soft Constraint Satisfaction solver with multi-member household diets, custom 1–14 day horizon & explicit infeasibility explanations
             </p>
           </div>
           <button
             onClick={solvePlan}
             disabled={loading}
-            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5"
           >
-            <Sparkles className="w-4 h-4" /> {loading ? 'Solving CSP...' : 'Solve 7-Day Plan'}
+            <Sparkles className="w-4 h-4" /> {loading ? 'Solving CSP...' : `Solve ${days}-Day Plan`}
           </button>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
           <div>
             <label className="text-xs font-semibold text-slate-500 block mb-1">Daily Calorie Target</label>
             <input type="number" value={calories} onChange={(e) => setCalories(e.target.value)} className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
@@ -65,7 +72,11 @@ export default function MealPlanner({ pantryList, onExportGrocery, onNotify }) {
             <input type="number" value={budget} onChange={(e) => setBudget(e.target.value)} className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
           </div>
           <div>
-            <label className="text-xs font-semibold text-slate-500 block mb-1">Dietary Mode</label>
+            <label className="text-xs font-semibold text-slate-500 block mb-1">Plan Horizon ({days} days)</label>
+            <input type="range" min={1} max={14} value={days} onChange={(e) => setDays(Number(e.target.value))} className="w-full mt-2 accent-emerald-600" />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-500 block mb-1">Primary Diet</label>
             <select value={diet} onChange={(e) => setDiet(e.target.value)} className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
               <option value="all">All</option>
               <option value="veg">Vegetarian</option>
@@ -86,17 +97,44 @@ export default function MealPlanner({ pantryList, onExportGrocery, onNotify }) {
             </select>
           </div>
         </div>
+
+        {/* Multi-member Household Intersection */}
+        <div className="flex flex-wrap items-center gap-2 text-xs pt-2 border-t border-slate-100 dark:border-slate-800">
+          <span className="font-semibold text-slate-500">Additional Household Member Constraints (Hard Intersection):</span>
+          {['jain', 'vegan', 'gluten-free', 'diabetic-friendly', 'high-protein'].map((hd) => (
+            <button
+              key={hd}
+              onClick={() => toggleHouseholdDiet(hd)}
+              className={`px-2.5 py-1 rounded-full font-semibold border transition ${
+                householdDiets.includes(hd)
+                  ? 'bg-emerald-700 text-white border-emerald-700'
+                  : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
+              }`}
+            >
+              {householdDiets.includes(hd) ? '✓ ' : '+ '}{hd}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Solver Telemetry Banner */}
-      {plan && (
+      {/* Explicit Infeasibility Explanation (Hard Constraint Guarantee) */}
+      {plan && plan.feasible === false && (
+        <div className="p-5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 space-y-2 text-xs">
+          <div className="font-bold text-sm text-rose-700 dark:text-rose-300 flex items-center gap-2">
+            <AlertTriangle className="w-5 h-5" /> Hard Constraints Infeasible — Zero Silent Violations
+          </div>
+          <p className="text-rose-800 dark:text-rose-200">{plan.infeasibility_explanation}</p>
+        </div>
+      )}
+
+      {plan && plan.feasible !== false && (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             {[
               { label: 'Solve Time', value: `${plan.solver_telemetry.solve_time_ms} ms` },
               { label: 'Calorie RMSE', value: `±${plan.solver_telemetry.calorie_target_rmse} kcal` },
               { label: 'Avg Protein/Day', value: `${plan.solver_telemetry.avg_daily_protein_g} g` },
-              { label: 'Weekly Cost', value: `₹${plan.solver_telemetry.weekly_cost_inr}` },
+              { label: 'Total Cost', value: `₹${plan.solver_telemetry.weekly_cost_inr}` },
               { label: 'Pantry Reuse', value: `${plan.solver_telemetry.pantry_utilization_pct}%` },
               { label: 'Pruned Branches', value: plan.solver_telemetry.backtracks_pruned },
             ].map((m) => (
@@ -107,7 +145,6 @@ export default function MealPlanner({ pantryList, onExportGrocery, onNotify }) {
             ))}
           </div>
 
-          {/* 7-Day Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
             {plan.days.map((d) => (
               <div key={d.day} className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-2.5">
@@ -130,19 +167,18 @@ export default function MealPlanner({ pantryList, onExportGrocery, onNotify }) {
             ))}
           </div>
 
-          {/* Weekly Grocery + Batch Prep */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="font-bold text-sm flex items-center gap-2">
                   <ShoppingCart className="w-4 h-4 text-amber-500" />
-                  Missing Weekly Groceries ({plan.weekly_grocery_list.length} items)
+                  Missing Groceries ({plan.weekly_grocery_list.length} items)
                 </h3>
                 <button
                   onClick={() => onExportGrocery(plan.weekly_grocery_list.map((g) => g.name))}
                   className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold"
                 >
-                  Optimize in A* Store Router →
+                  Optimize in Route Lab →
                 </button>
               </div>
               <div className="flex flex-wrap gap-1.5">

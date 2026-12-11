@@ -32,6 +32,10 @@ export default function RecipeFinder({
   const [activeDetail, setActiveDetail] = useState(null);
   const [servings, setServings] = useState(2);
   const [scaledRecipe, setScaledRecipe] = useState(null);
+  const [scaleMeta, setScaleMeta] = useState(null);
+  const [lockedIngs, setLockedIngs] = useState([]);
+  const [validationInfo, setValidationInfo] = useState(null);
+  const [nutritionInfo, setNutritionInfo] = useState(null);
   const [adaptedInfo, setAdaptedInfo] = useState(null);
 
   const runSearch = async (overrideIngredients) => {
@@ -114,17 +118,61 @@ export default function RecipeFinder({
     setActiveDetail(item);
     setServings(item.recipe.servings);
     setScaledRecipe(item.recipe);
+    setScaleMeta(null);
+    setLockedIngs([]);
     setAdaptedInfo(null);
+    setValidationInfo(null);
+    setNutritionInfo(null);
+    try {
+      const [val, nut] = await Promise.all([
+        api.validateRecipe(item.recipe.id, {
+          required_diet: dietFilter === 'all' ? null : dietFilter,
+          forbidden_allergens: excludeAllergens,
+        }),
+        api.getNutrition(item.recipe.id),
+      ]);
+      setValidationInfo(val);
+      setNutritionInfo(nut);
+    } catch {
+      // ignore optional enrichment failure
+    }
   };
 
-  const handleScaleChange = async (newServings) => {
+  const handleScaleChange = async (newServings, nextLocked = lockedIngs) => {
     setServings(newServings);
     if (!activeDetail) return;
     try {
-      const data = await api.getRecipe(activeDetail.recipe.id, newServings);
+      const data = await api.scaleRecipe(activeDetail.recipe.id, {
+        target_servings: newServings,
+        locked_ingredients: nextLocked,
+      });
       setScaledRecipe(data);
+      setScaleMeta(data);
     } catch {
-      // fallback client-side scale
+      // fallback
+    }
+  };
+
+  const toggleLockIngredient = (ingName) => {
+    const next = lockedIngs.includes(ingName)
+      ? lockedIngs.filter((x) => x !== ingName)
+      : [...lockedIngs, ingName];
+    setLockedIngs(next);
+    handleScaleChange(servings, next);
+  };
+
+  const handleSaveVersion = async () => {
+    if (!scaledRecipe) return;
+    try {
+      await api.saveVersion({
+        recipe_id: scaledRecipe.id,
+        label: `${scaledRecipe.name} (${servings} srv${lockedIngs.length ? ', locked' : ''})`,
+        notes: scaleMeta?.scaling_notes?.join(' | ') || 'Saved from Recipe Studio',
+        snapshot: scaledRecipe,
+      });
+      onNotify('Saved recipe adaptation to Version History!');
+    } catch (e) {
+      onNotify(e.message, 'error');
     }
   };
 
@@ -452,11 +500,44 @@ export default function RecipeFinder({
               </button>
             </div>
 
-            {/* Dynamic Serving Scaler + Cuisine Adaptation */}
+            {/* Deterministic Validator & IFCT/USDA Nutrition Provenance */}
+            {(validationInfo || nutritionInfo) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                {validationInfo && (
+                  <div className={`p-3 rounded-xl border ${validationInfo.valid ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800' : 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800'}`}>
+                    <div className="font-bold mb-1">
+                      Deterministic Validator: {validationInfo.valid ? '✓ Passed All Checks' : '⚠ Issues Detected'}
+                    </div>
+                    {validationInfo.errors?.length > 0 ? (
+                      <ul className="list-disc pl-4 space-y-0.5 text-rose-700 dark:text-rose-300">
+                        {validationInfo.errors.map((iss, i) => <li key={i}>{iss}</li>)}
+                      </ul>
+                    ) : (
+                      <div className="text-emerald-700 dark:text-emerald-300">Zero dietary, allergen, or IR DAG consistency violations.</div>
+                    )}
+                  </div>
+                )}
+                {nutritionInfo && (
+                  <div className="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800">
+                    <div className="font-bold text-sky-800 dark:text-sky-200 mb-1">
+                      IFCT/USDA Deterministic Nutrition (±{nutritionInfo.uncertainty_band_pct}%)
+                    </div>
+                    <div>
+                      {nutritionInfo.per_serving.kcal} kcal • {nutritionInfo.per_serving.protein_g}g P • {nutritionInfo.per_serving.carbs_g}g C • {nutritionInfo.per_serving.fat_g}g F • {nutritionInfo.per_serving.sodium_mg}mg Na
+                    </div>
+                    <div className="text-[10px] text-slate-500 mt-0.5">
+                      DB coverage: {nutritionInfo.ingredient_coverage_pct}% matched ({nutritionInfo.provenance_sources?.join(', ')})
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Dynamic Non-Linear Scaling + Cuisine Adaptation */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl">
               <div>
                 <label className="text-xs font-semibold flex items-center gap-1.5 mb-1.5">
-                  <Users className="w-4 h-4 text-emerald-500" /> Dynamic Family Scaling: {servings} servings
+                  <Users className="w-4 h-4 text-emerald-500" /> Non-Linear Culinary Scaling: {servings} servings
                 </label>
                 <input
                   type="range"
@@ -466,6 +547,11 @@ export default function RecipeFinder({
                   onChange={(e) => handleScaleChange(Number(e.target.value))}
                   className="w-full accent-emerald-600"
                 />
+                {scaleMeta?.scaling_notes?.length > 0 && (
+                  <div className="text-[10px] text-emerald-700 dark:text-emerald-300 mt-1">
+                    {scaleMeta.scaling_notes[0]}
+                  </div>
+                )}
               </div>
               <div>
                 <label className="text-xs font-semibold flex items-center gap-1.5 mb-1.5">
@@ -492,17 +578,27 @@ export default function RecipeFinder({
               </div>
             )}
 
-            {/* Ingredients & Utensils */}
+            {/* Ingredients (with Lock toggle) & Utensils */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <h4 className="font-bold text-sm mb-2">Scaled Ingredients ({servings} servings)</h4>
+                <h4 className="font-bold text-sm mb-2">Scaled Ingredients ({servings} servings — click to lock)</h4>
                 <ul className="space-y-1 text-xs">
-                  {scaledRecipe.ingredients.map((ing, idx) => (
-                    <li key={idx} className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
-                      <span className="capitalize font-medium">{ing.name}</span>
-                      <span className="text-slate-500">{ing.qty} {ing.unit}</span>
-                    </li>
-                  ))}
+                  {scaledRecipe.ingredients.map((ing, idx) => {
+                    const isLocked = lockedIngs.includes(ing.name);
+                    return (
+                      <li key={idx} className="flex justify-between items-center py-1 border-b border-slate-100 dark:border-slate-800">
+                        <button
+                          type="button"
+                          onClick={() => toggleLockIngredient(ing.name)}
+                          className={`capitalize font-medium text-left hover:text-emerald-600 ${isLocked ? 'text-amber-600 font-bold' : ''}`}
+                          title="Click to lock this ingredient quantity during scaling"
+                        >
+                          {isLocked ? '🔒 ' : ''}{ing.name}
+                        </button>
+                        <span className="text-slate-500">{ing.qty} {ing.unit}</span>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
               <div className="space-y-3">
@@ -530,6 +626,12 @@ export default function RecipeFinder({
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
+              <button
+                onClick={handleSaveVersion}
+                className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold"
+              >
+                Save Version
+              </button>
               <button
                 onClick={() => {
                   const r = scaledRecipe;

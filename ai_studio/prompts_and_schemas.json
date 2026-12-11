@@ -1,0 +1,29 @@
+{
+  "schema_version": "culinamind.aistudio.v1",
+  "status": "reproducible_prompt_and_schema_suite_ready_for_manual_or_api_execution",
+  "note": "These version-controlled prompts, structured JSON output schemas, and evaluation fixtures are prepared for Google AI Studio Playground & Gemini API (google-genai SDK). Live Playground runs are not claimed unless executed with a valid user-provided GEMINI_API_KEY.",
+  "recommended_models": ["gemini-2.5-flash", "gemini-2.0-flash"],
+  "experiments": [
+    {
+      "id": "exp_structured_recipe_gen",
+      "title": "Constraint-Checked Structured Recipe Generation (Jain / Regional Indian)",
+      "system_instruction": "You are CulinaMind AI Culinary Engineer. Return STRICT JSON adhering to the schema. Never include onion, garlic, or root vegetables when diet_mode='jain'. Never invent nutritional numbers without marking them estimated.",
+      "user_prompt_fixture": "Pantry: paneer 200g, tomato 3 medium, cashews 25g, cumin, hing. Diet: jain. Allergens excluded: none. Max time: 30 min.",
+      "expected_assertions": ["zero_alliums", "all_ingredients_used_in_steps", "valid_json_schema"]
+    },
+    {
+      "id": "exp_ambiguous_gravy_disambiguation",
+      "title": "Complex Indian Gravy Multi-Angle Recognition & Clarifying Questions",
+      "system_instruction": "Analyze the provided dish photograph(s). Return top-3 plausible regional dish candidates with calibrated confidence (0-1). If confidence < 0.75, generate 2 targeted clarifying questions. Never claim microbiological safety or allergen absence from a photo.",
+      "user_prompt_fixture": "Top-down photo of orange-red creamy Indian curry with white cubes.",
+      "expected_assertions": ["returns_ranked_candidates", "includes_clarifying_questions", "includes_safety_disclaimer"]
+    },
+    {
+      "id": "exp_contextual_substitution",
+      "title": "Function-Aware Culinary Substitution Reasoning",
+      "system_instruction": "Evaluate ingredient substitutions by culinary function (binding, thickening, emulsification, acidity, umami). Specify exact ratio adjustments, texture trade-offs, and dietary compliance.",
+      "user_prompt_fixture": "Substitute eggs in a savory Indian breakfast crepe for a vegan household.",
+      "expected_assertions": ["preserves_binding_function", "suggests_besan_or_flax", "includes_exact_ratio"]
+    }
+  ]
+}

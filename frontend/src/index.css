@@ -2,6 +2,31 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --font-editorial: 'Georgia', 'Iowan Old Style', 'Palatino Linotype', serif;
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
+}
+
+/* High-Contrast Accessibility Mode */
+.high-contrast body,
+.high-contrast {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+.high-contrast .bg-white,
+.high-contrast .dark\:bg-slate-900,
+.high-contrast .bg-slate-50,
+.high-contrast .dark\:bg-slate-950 {
+  background-color: #0a0a0a !important;
+  border-color: #fbbf24 !important;
+}
+.high-contrast button {
+  border: 1px solid #fbbf24 !important;
+}
+
 @keyframes flashAlert {
   0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
   50% { box-shadow: 0 0 0 18px rgba(239, 68, 68, 0); }
@@ -11,6 +36,5 @@
   animation: flashAlert 0.8s ease-in-out infinite;
 }
 
-/* Custom sleek scrollbars */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }

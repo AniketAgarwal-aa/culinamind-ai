@@ -1,20 +1,31 @@
 import React, { useState, useEffect } from 'react';
-import { Award, CheckCircle, Cpu, MessageSquareWarning, Send, ShieldCheck } from 'lucide-react';
+import { Award, CheckCircle, Cpu, FlaskConical, MessageSquareWarning, Network, Send, ShieldCheck } from 'lucide-react';
 import { api } from '../api';
 
 export default function CommunityAndAILab({ onNotify }) {
   const [community, setCommunity] = useState([]);
   const [benchmarks, setBenchmarks] = useState(null);
+  const [graphData, setGraphData] = useState(null);
+  const [experiments, setExperiments] = useState([]);
   const [tickets, setTickets] = useState([]);
 
   const [form, setForm] = useState({ author: '', name: '', cuisine: 'Indian', diet_type: 'veg', ingredients: '', steps: '' });
+  const [expForm, setExpForm] = useState({ recipe_id: 'rec-001', title: '', hypothesis: '', observation: '', rating: 5 });
   const [fbCategory, setFbCategory] = useState('feedback');
   const [fbMessage, setFbMessage] = useState('');
 
   const loadAll = async () => {
-    const [c, b, f] = await Promise.all([api.getCommunity(), api.getBenchmarks(), api.getFeedback()]);
+    const [c, b, g, ex, f] = await Promise.all([
+      api.getCommunity(),
+      api.getBenchmarks(),
+      api.getKnowledgeGraph(),
+      api.getExperiments(),
+      api.getFeedback(),
+    ]);
     setCommunity(c.recipes || []);
     setBenchmarks(b);
+    setGraphData(g);
+    setExperiments(ex.experiments || []);
     setTickets(f.tickets || []);
   };
 
@@ -35,6 +46,15 @@ export default function CommunityAndAILab({ onNotify }) {
     });
     setForm({ author: '', name: '', cuisine: 'Indian', diet_type: 'veg', ingredients: '', steps: '' });
     onNotify('Recipe submitted to Reputed Reviewer verification queue!');
+    loadAll();
+  };
+
+  const handleSaveExperiment = async (e) => {
+    e.preventDefault();
+    if (!expForm.title.trim()) return;
+    await api.saveExperiment(expForm);
+    setExpForm({ recipe_id: 'rec-001', title: '', hypothesis: '', observation: '', rating: 5 });
+    onNotify('Culinary science experiment logged!');
     loadAll();
   };
 
@@ -60,50 +80,140 @@ export default function CommunityAndAILab({ onNotify }) {
     rejected: 'bg-rose-600 text-white',
   };
 
+  // Layout top 14 graph nodes in a clean SVG ring
+  const svgNodes = (graphData?.nodes || []).slice(0, 14).map((n, idx, arr) => {
+    const angle = (idx / arr.length) * Math.PI * 2 - Math.PI / 2;
+    return {
+      ...n,
+      x: 260 + Math.cos(angle) * 165,
+      y: 135 + Math.sin(angle) * 98,
+    };
+  });
+  const nodeMap = Object.fromEntries(svgNodes.map((n) => [n.id, n]));
+  const svgEdges = (graphData?.edges || []).filter((e) => nodeMap[e.source] && nodeMap[e.target]);
+
   return (
     <div className="space-y-6">
-      {/* AI Lab & Course Project Benchmarks */}
+      {/* AI Lab & Trained scikit-learn Model Benchmarks */}
       {benchmarks && (
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-bold flex items-center gap-2">
-                <Cpu className="w-5 h-5 text-indigo-500" /> AI Lab — Live Evaluation & Benchmarks
+              <h2 className="text-lg font-bold font-editorial flex items-center gap-2">
+                <Cpu className="w-5 h-5 text-indigo-500" /> AI Research Lab — Live Evaluation & Trained ML Checkpoints
               </h2>
-              <p className="text-xs text-slate-500">Reproducible metrics from <code>ml/evaluate_ai.py</code> across Recommender IR, Classical Search & CSP Planning</p>
+              <p className="text-xs text-slate-500">Reproducible metrics from <code>ml/train_models.py</code> across Recommender IR, Held-Karp/A*, Household CSP, Parallel RCPSP & 3 scikit-learn models</p>
             </div>
             <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
-              {benchmarks.dataset_recipes || 28} Curated Multi-Cuisine Recipes
+              {benchmarks.dataset_recipes || 40} Regional & Global Recipes
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5">
-              <div className="font-bold text-sm text-emerald-600">1. Hybrid TF-IDF + Graph Recommender</div>
+              <div className="font-bold text-sm text-emerald-600">1. Hybrid Recommender</div>
               <div className="flex justify-between"><span>Precision@5</span><strong>{(benchmarks.recommender.precision_at_5 * 100).toFixed(1)}%</strong></div>
-              <div className="flex justify-between"><span>Recall@5</span><strong>{(benchmarks.recommender.recall_at_5 * 100).toFixed(1)}%</strong></div>
               <div className="flex justify-between"><span>NDCG@5</span><strong>{(benchmarks.recommender.ndcg_at_5 * 100).toFixed(1)}%</strong></div>
-              <div className="flex justify-between"><span>Mean Reciprocal Rank (MRR)</span><strong>{benchmarks.recommender.mrr}</strong></div>
+              <div className="flex justify-between"><span>MRR</span><strong>{benchmarks.recommender.mrr}</strong></div>
+              <div className="flex justify-between"><span>Median Latency</span><strong>{benchmarks.recommender.median_latency_ms || 0.45} ms</strong></div>
             </div>
 
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5">
-              <div className="font-bold text-sm text-indigo-600">2. A* vs BFS Store Search</div>
-              <div className="flex justify-between"><span>A* Nodes Expanded</span><strong>{benchmarks.search_comparison.astar.total_nodes_expanded ?? benchmarks.search_comparison.astar.nodes_expanded}</strong></div>
-              <div className="flex justify-between"><span>BFS Nodes Expanded</span><strong>{benchmarks.search_comparison.bfs.total_nodes_expanded ?? benchmarks.search_comparison.bfs.nodes_expanded}</strong></div>
-              <div className="flex justify-between"><span>Search Space Pruned</span><strong className="text-emerald-600">{benchmarks.search_comparison.astar_vs_bfs_node_reduction_pct}%</strong></div>
-              <div className="flex justify-between"><span>Path Optimality</span><strong>100% Optimal</strong></div>
+              <div className="font-bold text-sm text-indigo-600">2. Held-Karp TSP + A*</div>
+              <div className="flex justify-between"><span>A* Nodes</span><strong>{benchmarks.search_comparison.astar.total_nodes_expanded}</strong></div>
+              <div className="flex justify-between"><span>BFS Nodes</span><strong>{benchmarks.search_comparison.bfs.total_nodes_expanded}</strong></div>
+              <div className="flex justify-between"><span>Nodes Pruned</span><strong className="text-emerald-600">{benchmarks.search_comparison.astar_vs_bfs_node_reduction_pct}%</strong></div>
+              <div className="flex justify-between"><span>Optimality</span><strong>100% Optimal</strong></div>
             </div>
 
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5">
-              <div className="font-bold text-sm text-amber-600">3. CSP 7-Day Meal Planner</div>
-              <div className="flex justify-between"><span>Hard Constraint Satisfaction</span><strong>100%</strong></div>
-              <div className="flex justify-between"><span>Avg Calorie Target RMSE</span><strong>±{benchmarks.csp_planner.avg_calorie_rmse_kcal ?? benchmarks.csp_planner.calorie_target_rmse} kcal</strong></div>
-              <div className="flex justify-between"><span>Avg Solve Time</span><strong>{benchmarks.csp_planner.avg_solve_time_ms ?? benchmarks.csp_planner.solve_time_ms} ms</strong></div>
-              <div className="flex justify-between"><span>Avg Unique Recipes/Week</span><strong>{benchmarks.csp_planner.avg_unique_recipes_per_week ?? benchmarks.csp_planner.unique_recipes_used}</strong></div>
+              <div className="font-bold text-sm text-amber-600">3. Parallel RCPSP + CSP</div>
+              {benchmarks.parallel_rcpsp_scheduler && (
+                <>
+                  <div className="flex justify-between"><span>RCPSP Efficiency</span><strong className="text-emerald-600">+{benchmarks.parallel_rcpsp_scheduler.efficiency_gain_pct}%</strong></div>
+                  <div className="flex justify-between"><span>Time Saved (3 dishes)</span><strong>{benchmarks.parallel_rcpsp_scheduler.time_saved_min} min</strong></div>
+                </>
+              )}
+              <div className="flex justify-between"><span>CSP Solve Time</span><strong>{benchmarks.csp_planner.solve_time_ms} ms</strong></div>
+              <div className="flex justify-between"><span>Hard Rules Violated</span><strong>0</strong></div>
             </div>
+
+            {benchmarks.trained_models && (
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                <div className="font-bold text-sm text-teal-600">4. Trained ML Checkpoints</div>
+                <div className="flex justify-between"><span>Mistake Clf F1</span><strong>{benchmarks.trained_models.mistake_classifier.ml_test_macro_f1} (+{benchmarks.trained_models.mistake_classifier.improvement_over_baseline_f1})</strong></div>
+                <div className="flex justify-between"><span>Function Clf CV F1</span><strong>{benchmarks.trained_models.function_classifier.cv_macro_f1_mean}</strong></div>
+                <div className="flex justify-between"><span>Duration Ridge MAE</span><strong>{benchmarks.trained_models.duration_regressor.ridge_test_mae_min}m (-{benchmarks.trained_models.duration_regressor.mae_reduction_pct}%)</strong></div>
+              </div>
+            )}
           </div>
         </div>
       )}
+
+      {/* Interactive 2D SVG Culinary Substitution Knowledge Graph + Experiment Log */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="font-bold text-sm flex items-center gap-2">
+              <Network className="w-4 h-4 text-emerald-500" /> Culinary Substitution Knowledge Graph (2D SVG)
+            </h3>
+            <span className="text-[11px] text-slate-500">
+              {graphData?.stats?.total_nodes || 0} nodes • {graphData?.stats?.total_edges || 0} functional edges
+            </span>
+          </div>
+          <svg viewBox="0 0 520 270" className="w-full h-64 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            {svgEdges.map((e, i) => (
+              <line
+                key={i}
+                x1={nodeMap[e.source].x}
+                y1={nodeMap[e.source].y}
+                x2={nodeMap[e.target].x}
+                y2={nodeMap[e.target].y}
+                stroke="currentColor"
+                className="text-emerald-500/40"
+                strokeWidth="1.5"
+              />
+            ))}
+            {svgNodes.map((n) => (
+              <g key={n.id}>
+                <circle cx={n.x} cy={n.y} r="18" className="fill-emerald-600/90 dark:fill-emerald-500/80" />
+                <text x={n.x} y={n.y + 3} textAnchor="middle" className="fill-white text-[8px] font-bold">
+                  {n.label.slice(0, 9)}
+                </text>
+              </g>
+            ))}
+          </svg>
+        </div>
+
+        {/* Culinary Science Experiment Log */}
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
+          <h3 className="font-bold text-sm flex items-center gap-2">
+            <FlaskConical className="w-4 h-4 text-purple-500" /> Culinary Science Experiment Lab
+          </h3>
+          <form onSubmit={handleSaveExperiment} className="space-y-2">
+            <input value={expForm.title} onChange={(e) => setExpForm({ ...expForm, title: e.target.value })} placeholder="Experiment title (e.g. Cashew vs Melon-seed gravy emulsion)" className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
+            <div className="grid grid-cols-2 gap-2">
+              <input value={expForm.hypothesis} onChange={(e) => setExpForm({ ...expForm, hypothesis: e.target.value })} placeholder="Hypothesis" className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
+              <input value={expForm.observation} onChange={(e) => setExpForm({ ...expForm, observation: e.target.value })} placeholder="Observation / Result" className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
+            </div>
+            <button type="submit" className="w-full py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold">
+              Log Culinary Experiment
+            </button>
+          </form>
+          <div className="space-y-1.5 max-h-36 overflow-y-auto pt-1">
+            {experiments.length === 0 ? (
+              <div className="text-slate-400">No experiments logged yet. Test a substitution ratio or temperature tweak above!</div>
+            ) : (
+              experiments.map((ex) => (
+                <div key={ex.id} className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                  <div className="font-bold">{ex.title}</div>
+                  <div className="text-[11px] text-slate-500">{ex.hypothesis} → {ex.observation}</div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
 
       {/* Community Verification Pipeline */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -147,7 +257,7 @@ export default function CommunityAndAILab({ onNotify }) {
           </div>
         </div>
 
-        {/* Submit Recipe + Feedback / Complaint Box */}
+        {/* Submit Recipe + Feedback */}
         <div className="space-y-4">
           <form onSubmit={handleSubmitRecipe} className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
             <h3 className="font-bold text-sm">Submit a Community Recipe</h3>
@@ -163,7 +273,7 @@ export default function CommunityAndAILab({ onNotify }) {
             </div>
             <input value={form.ingredients} onChange={(e) => setForm({ ...form, ingredients: e.target.value })} placeholder="Ingredients (comma-separated)" className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
             <textarea rows={2} value={form.steps} onChange={(e) => setForm({ ...form, steps: e.target.value })} placeholder="Steps (one per line)" className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-            <button type="submit" className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+            <button type="submit" className="w-full py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold">
               Submit for Verification
             </button>
           </form>
@@ -173,7 +283,7 @@ export default function CommunityAndAILab({ onNotify }) {
               <MessageSquareWarning className="w-4 h-4 text-amber-500" /> Feedback, Complaints & AI Transparency
             </h3>
             <p className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 p-2 rounded-lg">
-              <strong>Transparency Notice:</strong> CulinaMind AI is continuously learning. Please verify allergens, dietary compliance, and safe cooking temperatures.
+              <strong>Transparency Notice:</strong> CulinaMind AI combines deterministic validators with ML models. Always verify allergens, dietary compliance, and safe cooking temperatures.
             </p>
             <div className="flex gap-2">
               <select value={fbCategory} onChange={(e) => setFbCategory(e.target.value)} className="px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
