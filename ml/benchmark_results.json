@@ -1,36 +1,91 @@
 {
-  "dataset_recipes": 28,
+  "dataset_recipes": 40,
   "recommender": {
-    "test_personas": 10,
-    "precision_at_5": 0.95,
-    "recall_at_5": 0.95,
-    "ndcg_at_5": 0.961,
-    "mrr": 1.0
+    "test_personas_including_hinglish": 15,
+    "precision_at_5": 0.967,
+    "recall_at_5": 0.967,
+    "ndcg_at_5": 0.952,
+    "mrr": 1.0,
+    "median_latency_ms": 0.45
   },
   "search_comparison": {
-    "scenarios_tested": 5,
+    "scenarios_tested": 4,
+    "tsp_solver": "Held-Karp Exact DP TSP",
     "astar": {
-      "total_steps": 151,
-      "total_nodes_expanded": 299,
-      "optimality_rate": 1.0
+      "total_steps": 122,
+      "total_nodes_expanded": 228,
+      "optimal": true
+    },
+    "dijkstra": {
+      "total_steps": 122,
+      "total_nodes_expanded": 591,
+      "optimal": true
     },
     "bfs": {
-      "total_steps": 151,
-      "total_nodes_expanded": 720,
-      "optimality_rate": 1.0
+      "total_steps": 122,
+      "total_nodes_expanded": 577,
+      "optimal": true
     },
     "greedy_best_first": {
-      "total_steps": 151,
-      "total_nodes_expanded": 176,
-      "optimality_rate": 1.0
+      "total_nodes_expanded": 144
     },
-    "astar_vs_bfs_node_reduction_pct": 58.5
+    "astar_vs_bfs_node_reduction_pct": 60.5
   },
   "csp_planner": {
-    "profiles_evaluated": 5,
-    "avg_calorie_rmse_kcal": 64.4,
-    "avg_solve_time_ms": 1.97,
-    "avg_unique_recipes_per_week": 11.0,
-    "hard_constraint_satisfaction_rate": 1.0
+    "algorithm": "CSP Backtracking + Forward Checking + Multi-Objective Heuristic",
+    "solve_time_ms": 5.63,
+    "domain_size": 34,
+    "backtracks_pruned": 343,
+    "calorie_target_rmse": 101.8,
+    "avg_daily_protein_g": 43.7,
+    "weekly_cost_inr": 3040,
+    "pantry_utilization_pct": 0.0,
+    "unique_recipes_used": 20,
+    "hard_constraints_satisfied": true
+  },
+  "parallel_rcpsp_scheduler": {
+    "optimized_makespan_min": 27.0,
+    "naive_sequential_min": 54.5,
+    "time_saved_min": 27.5,
+    "efficiency_gain_pct": 50.5,
+    "burner_utilization_pct": 75.0,
+    "resource_conflicts": 0
+  },
+  "trained_models": {
+    "mistake_classifier": {
+      "model_name": "Cooking Mistake Recovery Intent Classifier",
+      "architecture": "Dual Word(1-2)+Char(3-5) TF-IDF + Calibrated LinearSVC",
+      "checkpoint": "ml/artifacts/mistake_classifier.joblib",
+      "dataset_samples": 120,
+      "classes": 10,
+      "split": "75/25 Stratified Train/Test (seed=42)",
+      "train_time_ms": 55.0,
+      "ml_test_accuracy": 0.833,
+      "ml_test_macro_f1": 0.823,
+      "mean_calibrated_confidence": 0.544,
+      "keyword_baseline_accuracy": 0.533,
+      "keyword_baseline_macro_f1": 0.517,
+      "improvement_over_baseline_f1": 0.306
+    },
+    "function_classifier": {
+      "model_name": "Culinary Ingredient Function Classifier",
+      "architecture": "Char-WB TF-IDF + Calibrated LinearSVC",
+      "checkpoint": "ml/artifacts/function_classifier.joblib",
+      "dataset_samples": 59,
+      "classes": 6,
+      "cv_macro_f1_mean": 0.747,
+      "cv_macro_f1_std": 0.074
+    },
+    "duration_regressor": {
+      "model_name": "Cooking Duration Estimator",
+      "architecture": "Ridge Regression (6 engineered recipe complexity features)",
+      "checkpoint": "ml/artifacts/duration_regressor.joblib",
+      "dataset_samples": 40,
+      "ridge_test_mae_min": 6.74,
+      "ridge_test_rmse_min": 7.75,
+      "mean_baseline_mae_min": 7.98,
+      "mean_baseline_rmse_min": 9.32,
+      "mae_reduction_pct": 15.5
+    }
   }
 }

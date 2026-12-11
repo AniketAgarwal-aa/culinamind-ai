@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from backend.data.recipes_seed import RECIPES_SEED
+from backend.data.corpus import ALL_RECIPES as RECIPES_SEED
 from backend.ai.recommender import HybridRecipeRecommender
 from backend.ai.meal_planner_csp import MealPlannerCSP
 from backend.ai.astar_router import optimize_store_route

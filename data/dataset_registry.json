@@ -1,0 +1,64 @@
+{
+  "schema_version": "culinamind.dataset.v3",
+  "total_canonical_recipes": 40,
+  "total_canonical_ingredients": 50,
+  "multilingual_aliases_count": 95,
+  "food_composition_entries": 51,
+  "cuisine_distribution": {
+    "Indian": 12,
+    "Italian": 3,
+    "Mediterranean": 4,
+    "Pan-Asian": 3,
+    "Mexican": 2,
+    "American": 4,
+    "Indian (Maharashtrian)": 1,
+    "Indian (Tamil)": 2,
+    "Indian (Kerala)": 1,
+    "Indian (Gujarati)": 1,
+    "Indian (Bengali)": 1,
+    "Indian (Punjabi)": 1,
+    "Indian (Rajasthani)": 1,
+    "Indian (Telugu)": 1,
+    "Middle Eastern": 1,
+    "Indian (Kashmiri)": 1,
+    "Indian (Student / Hostel)": 1
+  },
+  "diet_distribution": {
+    "jain": 15,
+    "veg": 4,
+    "non-veg": 3,
+    "vegan": 15,
+    "eggetarian": 3
+  },
+  "category_distribution": {
+    "Dinner": 15,
+    "Lunch": 13,
+    "Breakfast": 7,
+    "Snack": 3,
+    "Dessert": 2
+  },
+  "sources": [
+    {
+      "id": "culinamind-first-party-corpus",
+      "version": "3.0.0",
+      "license": "MIT (Original First-Party Curated Culinary Corpus)",
+      "records": 40,
+      "provenance": "Authored and validated for CulinaMind AI covering 14+ Indian regional traditions (Punjabi, Bengali, Gujarati, Rajasthani, Marathi, Tamil, Telugu, Kerala, Kashmiri, Jain, Ayurvedic, Student/Hostel) and global cuisines.",
+      "known_limitations": "Curated medium-scale structured corpus (40 canonical dishes); designed to be extended with licensed external corpora (e.g. USDA FoodData Central, IFCT-2017, Open Food Facts) without redistributing restricted third-party datasets."
+    },
+    {
+      "id": "nutrition-reference-table",
+      "version": "IFCT-2017 / USDA-FDC Reference Subset",
+      "license": "Public Domain (USDA FDC) / Academic Reference (IFCT-2017)",
+      "records": 51,
+      "provenance": "Per-100g edible-portion reference macros & unit-weight conversions for deterministic recipe nutrition calculation with uncertainty propagation."
+    },
+    {
+      "id": "openfoodfacts-live-api",
+      "version": "v2 API",
+      "license": "ODbL (Open Food Facts)",
+      "records": "Live API + 7 offline fallback sample barcodes",
+      "provenance": "Live runtime lookup for packaged barcode Nutri-Score (A-E) and NOVA processing group."
+    }
+  ]
+}

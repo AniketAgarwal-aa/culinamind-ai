@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from typing import Dict, List, Any, Optional, Tuple
 
 from backend.data.culinary_knowledge import INGREDIENT_KB
+from backend.data.multilingual_lexicon import normalize_ingredient
 
 
 def _tokenize(text: str) -> List[str]:
@@ -168,13 +169,15 @@ class HybridRecipeRecommender:
         preferred_flavors: Optional[List[str]] = None,
         top_k: int = 12,
     ) -> List[Dict[str, Any]]:
-        pantry = [p.strip().lower() for p in (pantry_ingredients or []) if p.strip()]
+        pantry = [normalize_ingredient(p)[0] for p in (pantry_ingredients or []) if p.strip()]
         pantry_set = set(pantry)
+        norm_query_tokens = [normalize_ingredient(tok)[0] for tok in _tokenize(query)]
+        norm_query = f"{query} {' '.join(norm_query_tokens)}".strip()
         allergens_set = {a.strip().lower() for a in (exclude_allergens or []) if a.strip()}
         utensils_set = {u.strip().lower() for u in (available_utensils or []) if u.strip()}
         flavors = [f.strip().lower() for f in (preferred_flavors or []) if f.strip()]
 
-        q_vec, q_norm = self._query_vector(query, pantry, flavors, ayurvedic_dosha)
+        q_vec, q_norm = self._query_vector(norm_query, pantry, flavors, ayurvedic_dosha)
         taste_norm = math.sqrt(sum(v * v for v in self.user_taste_vector.values())) if self.user_taste_vector else 0.0
 
         scored: List[Dict[str, Any]] = []
